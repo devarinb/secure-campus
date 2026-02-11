@@ -3,7 +3,7 @@ import { ToastContainer } from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
 import ReactDOM from 'react-dom/client'
 import './index.css'
-import { RouterProvider, createBrowserRouter } from 'react-router-dom'
+import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom'
 import Login from './pages/Login.tsx'
 import Registration from './pages/Registration.tsx'
 import Layout from './Layout.tsx'
@@ -15,19 +15,21 @@ import Patrolling from './pages/Patrolling.tsx'
 import Visitor from './pages/Visitor.tsx'
 import Profile from './pages/Profile.tsx'
 import { AuthContextProvider } from './context/auth.tsx'
+import RouteErrorBoundary from './components/RouteErrorBoundary.tsx'
 
 const router = createBrowserRouter([
 	{
 		path: '/',
+		errorElement: <RouteErrorBoundary />,
 		element: (
 			<AuthContextProvider>
 				<Login />
 			</AuthContextProvider>
-		),
-		index: true
+		)
 	},
 	{
 		path: '/',
+		errorElement: <RouteErrorBoundary />,
 		element: <Layout />,
 		children: [
 			{
@@ -35,8 +37,12 @@ const router = createBrowserRouter([
 				element: <Admin />
 			},
 			{
-				path: 'register',
+				path: 'registration',
 				element: <Registration />
+			},
+			{
+				path: 'register',
+				element: <Navigate replace to='/registration' />
 			},
 			{
 				path: 'alert',
@@ -61,8 +67,16 @@ const router = createBrowserRouter([
 			{
 				path: 'profile',
 				element: <Profile />
+			},
+			{
+				path: '*',
+				element: <Navigate replace to='/' />
 			}
 		]
+	},
+	{
+		path: '*',
+		element: <Navigate replace to='/' />
 	}
 ])
 

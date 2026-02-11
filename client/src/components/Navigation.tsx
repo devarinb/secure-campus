@@ -45,7 +45,7 @@ const Navigation = () => {
 					)}
 					{user?.role === 'ADMIN' && (
 						<li>
-							<NavLink to='/register'>
+							<NavLink to='/registration'>
 								<i className='uil uil-user-md'></i>
 								<span className='link-name'>Registration</span>
 							</NavLink>

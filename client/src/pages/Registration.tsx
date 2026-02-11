@@ -21,49 +21,53 @@ const Registration = () => {
 	const registationHandler = async (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault()
 
-		const res = await fetch('/api/auth/register', {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json; charset=utf-8'
-			},
-			body: JSON.stringify({
-				name,
-				email,
-				password,
-				phoneNumber,
-				dateOfBirth,
-				gender,
-				streetAddress1,
-				streetAddress2,
-				country,
-				city,
-				state,
-				pincode
+		try {
+			const res = await fetch('/api/auth/register', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json; charset=utf-8'
+				},
+				body: JSON.stringify({
+					name,
+					email,
+					password,
+					phoneNumber,
+					dateOfBirth,
+					gender,
+					streetAddress1,
+					streetAddress2,
+					country,
+					city,
+					state,
+					pincode
+				})
 			})
-		})
 
-		if (res.ok) {
-			const x = await res.json()
+			const payload = await res.json().catch(() => ({} as { id?: string; message?: string }))
 
-			if (x.id) {
-				toast.success('User registered successfully')
+			if (res.ok) {
+				if (payload.id) {
+					toast.success('User registered successfully')
 
-				setName('')
-				setEmail('')
-				setPassword('')
-				setPhoneNumber('')
-				setDateOfBirth('')
-				setGender('')
+					setName('')
+					setEmail('')
+					setPassword('')
+					setPhoneNumber('')
+					setDateOfBirth('')
+					setGender('')
 
-				setStreetAddress1('')
-				setStreetAddress2('')
-				setCountry('')
-				setCity('')
-				setState('')
-				setPincode('')
+					setStreetAddress1('')
+					setStreetAddress2('')
+					setCountry('')
+					setCity('')
+					setState('')
+					setPincode('')
+				}
+			} else {
+				toast.error(payload.message || 'Check your inputs and try again.')
 			}
-		} else {
-			toast.error('Check your inputs and try again.')
+		} catch {
+			toast.error('Unable to reach server. Please try again.')
 		}
 	}
 

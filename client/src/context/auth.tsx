@@ -53,34 +53,39 @@ export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
 	const navigate = useNavigate()
 
 	const logIn = async (email: string, password: string) => {
-		const res = await fetch('/api/auth/login', {
-			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json; charset=utf-8'
-			},
-			body: JSON.stringify({
-				email,
-				password
-			})
-		})
-
-		if (res.ok && res.status === 200) {
-			const x = await res.json()
-			if (x.id) {
-				setAuthenticatedUser({
-					id: x.id,
-					email: x.email,
-					name: x.name,
-					role: x.role
+		try {
+			const res = await fetch('/api/auth/login', {
+				method: 'POST',
+				headers: {
+					'Content-Type': 'application/json; charset=utf-8'
+				},
+				body: JSON.stringify({
+					email,
+					password
 				})
+			})
 
-				setAuthenticationStatus(true)
+			const payload = await res.json().catch(() => ({} as { message?: string }))
 
-				navigate('/admin')
-				toast.success('Successfully logged in.')
+			if (res.ok && res.status === 200) {
+				if (payload.id) {
+					setAuthenticatedUser({
+						id: payload.id,
+						email: payload.email,
+						name: payload.name,
+						role: payload.role
+					})
+
+					setAuthenticationStatus(true)
+
+					navigate('/admin')
+					toast.success('Successfully logged in.')
+				}
+			} else {
+				toast.error(payload.message || 'Check your inputs & try again.')
 			}
-		} else {
-			toast.error('Check your inputs & try again.')
+		} catch {
+			toast.error('Unable to reach server. Please try again.')
 		}
 	}
 

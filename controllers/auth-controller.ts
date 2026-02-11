@@ -6,6 +6,19 @@ import { signJwt } from '../lib/utils/jwt'
 import BadRequestException from '../exceptions/BadRequestException'
 import { $Enums } from '@prisma/client'
 
+const normalizeGender = (gender: unknown): $Enums.Gender => {
+	if (typeof gender !== 'string') return 'PREFER_NOT_TO_SAY'
+
+	const value = gender.trim().toUpperCase()
+
+	if (value === 'MALE') return 'MALE'
+	if (value === 'FEMALE') return 'FEMALE'
+	if (value === 'NONE' || value === 'PREFER NOT TO SAY') return 'PREFER_NOT_TO_SAY'
+	if (value === 'PREFER_NOT_TO_SAY') return 'PREFER_NOT_TO_SAY'
+
+	return 'PREFER_NOT_TO_SAY'
+}
+
 export const registerUser = asyncHandler(async (req, res) => {
 	const {
 		name,
@@ -22,7 +35,7 @@ export const registerUser = asyncHandler(async (req, res) => {
 		gender
 	} = req.body
 
-	const userExists = await prisma.user.findFirst({
+	const userExists = await prisma.user.findUnique({
 		where: {
 			email
 		}
@@ -46,22 +59,20 @@ export const registerUser = asyncHandler(async (req, res) => {
 			pincode,
 			state,
 			streetAddress1,
-			streetAddress2,
-			gender: $Enums.Gender[gender.toUpperCase()]
+			streetAddress2: streetAddress2 || null,
+			gender: normalizeGender(gender)
 		}
 	})
 
-	user.password = ''
+	const { password: _, ...userWithoutPassword } = user
 
-	res.status(201).json(user)
+	res.status(201).json(userWithoutPassword)
 })
 
 export const login = asyncHandler(async (req, res) => {
 	const { email, password } = req.body
 
-	console.log({ email, password })
-
-	const userExists = await prisma.user.findFirst({
+	const userExists = await prisma.user.findUnique({
 		where: {
 			email
 		}
@@ -101,7 +112,7 @@ export const logout = asyncHandler(async (req, res) => {
 })
 
 export const userDetails = asyncHandler(async (req, res) => {
-	const user = await prisma.user.findFirst({
+	const user = await prisma.user.findUnique({
 		where: {
 			id: req.user.id
 		},
@@ -114,7 +125,10 @@ export const userDetails = asyncHandler(async (req, res) => {
 		}
 	})
 
-	// @ts-ignore
+	if (!user) {
+		throw new BadRequestException('User not found.')
+	}
+
 	const { password, ...userWithoutPassword } = user
 
 	res.status(200).json(userWithoutPassword)
