@@ -1,6 +1,19 @@
-import { FormEvent, useState, useEffect } from 'react'
-import './Patrolling.css'
-import { toast } from 'react-toastify'
+import { FormEvent, useEffect, useState } from 'react'
+import { CircleNotch, PaperPlaneTilt, ShieldCheck } from '@phosphor-icons/react'
+import { toast } from 'sonner'
+import { api } from '@/lib/api'
+import { PageHeader } from '@/components/page-header'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue
+} from '@/components/ui/select'
 
 type Guard = {
 	id: string
@@ -10,114 +23,130 @@ type Guard = {
 }
 
 const Patrolling = () => {
-	const [allGuards, setAllGuards] = useState<Guard[]>([])
+	const [guards, setGuards] = useState<Guard[]>([])
 	const [area, setArea] = useState('')
-	const [guard, setGuard] = useState('Name of the guard')
+	const [guard, setGuard] = useState('')
 	const [startDate, setStartDate] = useState('')
 	const [endDate, setEndDate] = useState('')
+	const [submitting, setSubmitting] = useState(false)
 
 	useEffect(() => {
-		const fetchGuards = async () => {
-			const res = await fetch('/api/guard', {
-				method: 'GET'
-			})
-
-			if (res.ok) {
-				const g = await res.json()
-				setAllGuards(g)
-			}
-		}
-
-		fetchGuards()
+		api<Guard[]>('/api/guard').then(({ ok, data }) => {
+			if (ok && Array.isArray(data)) setGuards(data)
+		})
 	}, [])
 
-	const assignmentHandler = async (e: FormEvent<HTMLFormElement>) => {
+	const submit = async (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault()
 
-		console.log({
-			area,
-			guard,
-			startDate,
-			endDate
-		})
+		if (!guard) {
+			toast.error('Please select a guard to assign.')
+			return
+		}
+		if (endDate < startDate) {
+			toast.error('End date must be on or after the start date.')
+			return
+		}
 
-		const res = await fetch('/api/guard/assign-post', {
+		setSubmitting(true)
+		const { ok, status } = await api('/api/guard/assign-post', {
 			method: 'POST',
-			headers: {
-				'Content-Type': 'application/json; charset=utf-8'
-			},
-			body: JSON.stringify({
-				area,
-				guard,
-				startDate,
-				endDate
-			})
+			body: JSON.stringify({ area, guard, startDate, endDate })
 		})
+		setSubmitting(false)
 
-		if (res.ok && res.status === 201) {
-			toast.success('Assigned guard successfully')
-
-			setGuard('')
+		if (ok && status === 201) {
+			toast.success('Guard assigned to patrol successfully.')
 			setArea('')
+			setGuard('')
 			setStartDate('')
 			setEndDate('')
 		} else {
-			toast.error('Please check your inputs & try again!')
+			toast.error('Please check your inputs & try again.')
 		}
 	}
 
 	return (
-		<section className='container'>
-			<header>Patrol Assignment</header>
-			<form onSubmit={assignmentHandler} className='form'>
-				<div className='input-box'>
-					<label>Name of the area to Patrol</label>
-					<input
-						type='text'
-						placeholder='Enter full name'
-						required
-						value={area}
-						onChange={e => setArea(e.target.value)}
-					/>
-				</div>
-				<br />
-				<div className='select-box'>
-					<select
-						id='guard'
-						value={guard}
-						onChange={e => setGuard(e.target.value)}
-					>
-						<option value='Name of the guard'>Name of the guard</option>
-						{allGuards.map(guard => (
-							<option key={guard.id} value={guard.id}>
-								{guard.name}
-							</option>
-						))}
-					</select>
-				</div>
-				<div className='input-box'>
-					<label>Start From</label>
-					<input
-						type='date'
-						placeholder='Enter Patrol Start Date'
-						required
-						value={startDate}
-						onChange={e => setStartDate(e.target.value)}
-					/>
-				</div>
-				<div className='input-box'>
-					<label>Till</label>
-					<input
-						type='date'
-						placeholder='Enter Patrol End Date'
-						required
-						value={endDate}
-						onChange={e => setEndDate(e.target.value)}
-					/>
-				</div>
-				<button>Submit</button>
-			</form>
-		</section>
+		<div className="mx-auto max-w-2xl">
+			<PageHeader
+				icon={ShieldCheck}
+				title="Assign a Patrol"
+				description="Schedule a security guard to patrol a specific area."
+			/>
+
+			<Card>
+				<CardContent className="pt-6">
+					<form onSubmit={submit} className="space-y-5">
+						<div className="space-y-2">
+							<Label htmlFor="patrol-area">Patrol area</Label>
+							<Input
+								id="patrol-area"
+								placeholder="e.g. North gate, Library block"
+								required
+								value={area}
+								onChange={(e) => setArea(e.target.value)}
+							/>
+						</div>
+
+						<div className="space-y-2">
+							<Label>Assigned guard</Label>
+							<Select value={guard} onValueChange={setGuard}>
+								<SelectTrigger>
+									<SelectValue placeholder="Select a guard" />
+								</SelectTrigger>
+								<SelectContent>
+									{guards.length === 0 ? (
+										<div className="px-2 py-6 text-center text-sm text-muted-foreground">
+											No guards registered yet.
+										</div>
+									) : (
+										guards.map((g) => (
+											<SelectItem key={g.id} value={g.id}>
+												{g.name}
+											</SelectItem>
+										))
+									)}
+								</SelectContent>
+							</Select>
+						</div>
+
+						<div className="grid gap-5 sm:grid-cols-2">
+							<div className="space-y-2">
+								<Label htmlFor="start-date">Start date</Label>
+								<Input
+									id="start-date"
+									type="date"
+									required
+									value={startDate}
+									onChange={(e) => setStartDate(e.target.value)}
+								/>
+							</div>
+							<div className="space-y-2">
+								<Label htmlFor="end-date">End date</Label>
+								<Input
+									id="end-date"
+									type="date"
+									required
+									value={endDate}
+									onChange={(e) => setEndDate(e.target.value)}
+								/>
+							</div>
+						</div>
+
+						<div className="flex justify-end">
+							<Button type="submit" disabled={submitting}>
+								{submitting ? (
+									<CircleNotch className="size-4 animate-spin" />
+								) : (
+									<PaperPlaneTilt className="size-4" />
+								)}
+								Assign patrol
+							</Button>
+						</div>
+					</form>
+				</CardContent>
+			</Card>
+		</div>
 	)
 }
 

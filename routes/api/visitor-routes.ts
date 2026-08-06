@@ -1,5 +1,5 @@
 import express from 'express'
-import { protect } from '../../middlewares/auth'
+import { protect, requireAdmin } from '../../middlewares/auth'
 import {
 	addToVisitorLog,
 	getVisitors
@@ -7,8 +7,10 @@ import {
 
 const visitorRouter = express.Router()
 
-visitorRouter.get('/', protect, getVisitors)
+// The log itself is admin-only…
+visitorRouter.get('/', protect, requireAdmin, getVisitors)
 
-visitorRouter.post('/new-visitor', protect, addToVisitorLog)
+// …but anyone (including unauthenticated guests) can record their own visit.
+visitorRouter.post('/new-visitor', addToVisitorLog)
 
 export default visitorRouter

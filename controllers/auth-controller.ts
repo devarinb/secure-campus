@@ -4,6 +4,7 @@ import prisma from '../lib/prisma'
 import { hash, verify } from '../lib/utils/hash'
 import { signJwt } from '../lib/utils/jwt'
 import BadRequestException from '../exceptions/BadRequestException'
+import ForbiddenException from '../exceptions/ForbiddenException'
 import { $Enums } from '@prisma/client'
 
 const normalizeGender = (gender: unknown): $Enums.Gender => {
@@ -19,6 +20,15 @@ const normalizeGender = (gender: unknown): $Enums.Gender => {
 	return 'PREFER_NOT_TO_SAY'
 }
 
+const normalizeRole = (role: unknown): $Enums.Role => {
+	if (typeof role !== 'string') return 'STUDENT'
+	const value = role.trim().toUpperCase()
+	if (value === 'ADMIN') return 'ADMIN'
+	if (value === 'FACULTY') return 'FACULTY'
+	if (value === 'GUARD') return 'GUARD'
+	return 'STUDENT'
+}
+
 export const registerUser = asyncHandler(async (req, res) => {
 	const {
 		name,
@@ -32,7 +42,8 @@ export const registerUser = asyncHandler(async (req, res) => {
 		phoneNumber,
 		dateOfBirth,
 		state,
-		gender
+		gender,
+		role
 	} = req.body
 
 	const userExists = await prisma.user.findUnique({
@@ -44,6 +55,11 @@ export const registerUser = asyncHandler(async (req, res) => {
 	if (userExists) {
 		throw new BadRequestException('User already exists with the same email!')
 	}
+
+	// An authenticated admin onboarding a member can pick the role and the
+	// account is approved immediately. A public self-registration is always a
+	// STUDENT and stays pending until an admin approves it.
+	const isAdmin = req.user?.role === 'ADMIN'
 
 	const passwordHash = await hash(password)
 
@@ -60,7 +76,9 @@ export const registerUser = asyncHandler(async (req, res) => {
 			state,
 			streetAddress1,
 			streetAddress2: streetAddress2 || null,
-			gender: normalizeGender(gender)
+			gender: normalizeGender(gender),
+			role: isAdmin ? normalizeRole(role) : 'STUDENT',
+			approved: isAdmin
 		}
 	})
 
@@ -86,6 +104,12 @@ export const login = asyncHandler(async (req, res) => {
 
 	if (!passwordMatch) {
 		throw new BadRequestException('Please check your inputs and try again.')
+	}
+
+	if (!userExists.approved) {
+		throw new ForbiddenException(
+			'Your account is pending admin approval. Please check back later.'
+		)
 	}
 
 	const token = signJwt({ sub: userExists.id })

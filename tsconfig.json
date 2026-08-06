@@ -12,5 +12,5 @@
 		"noEmitOnError": false,
 		"noImplicitAny": false
 	},
-	"exclude": ["client", "lib/db"]
+	"exclude": ["client"]
 }

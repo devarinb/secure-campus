@@ -1,5 +1,5 @@
 import express from 'express'
-import { protect } from '../../middlewares/auth'
+import { attachUser, protect } from '../../middlewares/auth'
 import {
 	registerUser,
 	login,
@@ -9,11 +9,11 @@ import {
 
 const authRouter = express.Router()
 
-authRouter.post('/register', registerUser)
+authRouter.post('/register', attachUser, registerUser)
 
 authRouter.post('/login', login)
 
-authRouter.get('/logout', logout)
+authRouter.post('/logout', logout)
 
 authRouter.get('/me', protect, userDetails)
 

@@ -22,6 +22,7 @@ model User {
   state          String
   pincode        String
   role           Role        @default(STUDENT)
+  approved       Boolean     @default(false)
   FoundItem      FoundItem[]
   Incident       Incident[]
   LostItem       LostItem[]

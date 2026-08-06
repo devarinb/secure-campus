@@ -5,6 +5,6 @@ dist/
 
 # Env variables
 .env
-development.json
-production.json
-test.json
+.env.local
+.env.*.local
+!.env.example

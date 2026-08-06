@@ -1,11 +1,17 @@
-import { ReactNode, createContext, useContext } from 'react'
+import {
+	createContext,
+	useContext,
+	useEffect,
+	type ReactNode
+} from 'react'
 import { useNavigate } from 'react-router-dom'
-import { toast } from 'react-toastify'
+import { toast } from 'sonner'
 import { useLocalStorage } from '@uidotdev/usehooks'
+import { api } from '@/lib/api'
 
-type Role = 'STUDENT' | 'ADMIN' | 'FACULTY'
+export type Role = 'STUDENT' | 'ADMIN' | 'FACULTY' | 'GUARD'
 
-type User = {
+export type User = {
 	id: string
 	email: string
 	name: string
@@ -20,95 +26,85 @@ type StateType = {
 type AuthContextType = {
 	state: StateType
 	logIn: (email: string, password: string) => Promise<void>
-	logOut: () => Promise<void>
+	logOut: (options?: { silent?: boolean }) => Promise<void>
 }
 
-const initialState: AuthContextType = {
-	state: {
-		isAuthenticated: false,
-		user: null
-	},
+const AuthContext = createContext<AuthContextType>({
+	state: { isAuthenticated: false, user: null },
 	logIn: async () => {},
 	logOut: async () => {}
-}
+})
 
-const AuthContext = createContext<AuthContextType>(initialState)
+/** Where each role lands after authenticating. */
+export const homeForRole = (role: Role): string =>
+	role === 'ADMIN' ? '/dashboard' : '/incident'
 
-// hook for accessing authentication values
-export const useAuthContext = () => {
-	const { logIn, logOut, state } = useContext(AuthContext)
-	return { logIn, logOut, state }
-}
+export const useAuthContext = () => useContext(AuthContext)
 
-// custom auth-context provider
 export const AuthContextProvider = ({ children }: { children: ReactNode }) => {
 	const [isAuthenticated, setAuthenticationStatus] = useLocalStorage<boolean>(
 		'isAuthenticated',
 		false
 	)
-
 	const [authenticatedUser, setAuthenticatedUser] =
 		useLocalStorage<User | null>('authenticatedUser', null)
 
 	const navigate = useNavigate()
 
 	const logIn = async (email: string, password: string) => {
-		try {
-			const res = await fetch('/api/auth/login', {
-				method: 'POST',
-				headers: {
-					'Content-Type': 'application/json; charset=utf-8'
-				},
-				body: JSON.stringify({
-					email,
-					password
-				})
-			})
+		const { ok, status, data } = await api<User & { message?: string }>(
+			'/api/auth/login',
+			{ method: 'POST', body: JSON.stringify({ email, password }) }
+		)
 
-			const payload = await res.json().catch(() => ({} as { message?: string }))
-
-			if (res.ok && res.status === 200) {
-				if (payload.id) {
-					setAuthenticatedUser({
-						id: payload.id,
-						email: payload.email,
-						name: payload.name,
-						role: payload.role
-					})
-
-					setAuthenticationStatus(true)
-
-					navigate('/admin')
-					toast.success('Successfully logged in.')
-				}
-			} else {
-				toast.error(payload.message || 'Check your inputs & try again.')
-			}
-		} catch {
+		if (status === 0) {
 			toast.error('Unable to reach server. Please try again.')
+			return
+		}
+
+		if (ok && data.id) {
+			setAuthenticatedUser({
+				id: data.id,
+				email: data.email,
+				name: data.name,
+				role: data.role
+			})
+			setAuthenticationStatus(true)
+			toast.success(`Welcome back, ${data.name.split(' ')[0]}.`)
+			navigate(homeForRole(data.role))
+		} else {
+			toast.error(data.message || 'Check your inputs & try again.')
 		}
 	}
 
-	const logOut = async () => {
-		const res = await fetch('/api/auth/logout', {
-			method: 'GET'
-		})
-
-		if (res.ok && res.status === 200) {
-			setAuthenticationStatus(false)
-			setAuthenticatedUser(null)
-			navigate('/')
-			toast.success('Logged out successfully')
-		}
+	const logOut = async (options?: { silent?: boolean }) => {
+		await api('/api/auth/logout', { method: 'POST' })
+		setAuthenticationStatus(false)
+		setAuthenticatedUser(null)
+		navigate('/')
+		if (!options?.silent) toast.success('Logged out successfully.')
 	}
+
+	// If any request reports the session expired, drop the user gracefully.
+	useEffect(() => {
+		const onUnauthorized = () => {
+			if (isAuthenticated) {
+				setAuthenticationStatus(false)
+				setAuthenticatedUser(null)
+				navigate('/')
+				toast.error('Your session expired. Please sign in again.')
+			}
+		}
+		window.addEventListener('app:unauthorized', onUnauthorized)
+		return () =>
+			window.removeEventListener('app:unauthorized', onUnauthorized)
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [isAuthenticated])
 
 	return (
 		<AuthContext.Provider
 			value={{
-				state: {
-					isAuthenticated,
-					user: authenticatedUser
-				},
+				state: { isAuthenticated, user: authenticatedUser },
 				logIn,
 				logOut
 			}}

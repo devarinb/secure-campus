@@ -1,88 +1,153 @@
-import React from 'react'
-import { ToastContainer } from 'react-toastify'
-import 'react-toastify/dist/ReactToastify.css'
+import React, { Suspense, lazy } from 'react'
 import ReactDOM from 'react-dom/client'
+import { CircleNotch } from '@phosphor-icons/react'
+import {
+	Navigate,
+	Outlet,
+	RouterProvider,
+	createBrowserRouter
+} from 'react-router-dom'
+
 import './index.css'
-import { Navigate, RouterProvider, createBrowserRouter } from 'react-router-dom'
-import Login from './pages/Login.tsx'
-import Registration from './pages/Registration.tsx'
-import Layout from './Layout.tsx'
-import Admin from './pages/Admin.tsx'
-import Alert from './pages/Alert.tsx'
-import Incident from './pages/Incident.tsx'
-import LostItem from './pages/LostItem.tsx'
-import Patrolling from './pages/Patrolling.tsx'
-import Visitor from './pages/Visitor.tsx'
-import Profile from './pages/Profile.tsx'
-import { AuthContextProvider } from './context/auth.tsx'
-import RouteErrorBoundary from './components/RouteErrorBoundary.tsx'
+
+import Layout from './Layout'
+import RouteErrorBoundary from '@/components/RouteErrorBoundary'
+import { ThemeProvider } from '@/components/theme-provider'
+import { Toaster } from '@/components/ui/sonner'
+import { AuthContextProvider } from '@/context/auth'
+import {
+	ProtectedRoute,
+	PublicOnlyRoute
+} from '@/components/route-guards'
+
+import Login from './pages/Login'
+import Dashboard from './pages/Dashboard'
+import Alert from './pages/Alert'
+import Incident from './pages/Incident'
+import LostItem from './pages/LostItem'
+import Patrolling from './pages/Patrolling'
+import Visitor from './pages/Visitor'
+import VisitorCheckIn from './pages/VisitorCheckIn'
+import Profile from './pages/Profile'
+
+// Registration pulls in the bundled country/state dataset, so load it on
+// demand to keep the login & app bundle lean.
+const Register = lazy(() => import('./pages/Register'))
+const Registration = lazy(() => import('./pages/Registration'))
+
+const PageFallback = () => (
+	<div className="grid min-h-screen place-items-center bg-background">
+		<CircleNotch className="size-6 animate-spin text-muted-foreground" />
+	</div>
+)
+
+const lazyPage = (node: React.ReactNode) => (
+	<Suspense fallback={<PageFallback />}>{node}</Suspense>
+)
+
+/** Root element: the auth provider lives inside the router. */
+const Root = () => (
+	<AuthContextProvider>
+		<Outlet />
+	</AuthContextProvider>
+)
 
 const router = createBrowserRouter([
 	{
-		path: '/',
+		element: <Root />,
 		errorElement: <RouteErrorBoundary />,
-		element: (
-			<AuthContextProvider>
-				<Login />
-			</AuthContextProvider>
-		)
-	},
-	{
-		path: '/',
-		errorElement: <RouteErrorBoundary />,
-		element: <Layout />,
 		children: [
 			{
-				path: 'admin',
-				element: <Admin />
+				index: true,
+				element: (
+					<PublicOnlyRoute>
+						<Login />
+					</PublicOnlyRoute>
+				)
 			},
+			// Public, no-auth pages: student self-registration & guest visitor log.
+			{ path: 'register', element: lazyPage(<Register />) },
+			{ path: 'visitor-checkin', element: <VisitorCheckIn /> },
 			{
-				path: 'registration',
-				element: <Registration />
+				element: <Layout />,
+				children: [
+					{
+						path: 'dashboard',
+						element: (
+							<ProtectedRoute roles={['ADMIN']}>
+								<Dashboard />
+							</ProtectedRoute>
+						)
+					},
+					{
+						path: 'incident',
+						element: (
+							<ProtectedRoute>
+								<Incident />
+							</ProtectedRoute>
+						)
+					},
+					{
+						path: 'lost-item',
+						element: (
+							<ProtectedRoute>
+								<LostItem />
+							</ProtectedRoute>
+						)
+					},
+					{
+						path: 'alert',
+						element: (
+							<ProtectedRoute roles={['ADMIN']}>
+								<Alert />
+							</ProtectedRoute>
+						)
+					},
+					{
+						path: 'visitor',
+						element: (
+							<ProtectedRoute roles={['ADMIN']}>
+								<Visitor />
+							</ProtectedRoute>
+						)
+					},
+					{
+						path: 'patrolling',
+						element: (
+							<ProtectedRoute roles={['ADMIN']}>
+								<Patrolling />
+							</ProtectedRoute>
+						)
+					},
+					{
+						path: 'registration',
+						element: (
+							<ProtectedRoute roles={['ADMIN']}>
+								{lazyPage(<Registration />)}
+							</ProtectedRoute>
+						)
+					},
+					{
+						path: 'profile',
+						element: (
+							<ProtectedRoute>
+								<Profile />
+							</ProtectedRoute>
+						)
+					},
+					{ path: 'admin', element: <Navigate replace to="/dashboard" /> }
+				]
 			},
-			{
-				path: 'register',
-				element: <Navigate replace to='/registration' />
-			},
-			{
-				path: 'alert',
-				element: <Alert />
-			},
-			{
-				path: 'incident',
-				element: <Incident />
-			},
-			{
-				path: 'lost-item',
-				element: <LostItem />
-			},
-			{
-				path: 'patrolling',
-				element: <Patrolling />
-			},
-			{
-				path: 'visitor',
-				element: <Visitor />
-			},
-			{
-				path: 'profile',
-				element: <Profile />
-			},
-			{
-				path: '*',
-				element: <Navigate replace to='/' />
-			}
+			{ path: '*', element: <Navigate replace to="/" /> }
 		]
-	},
-	{
-		path: '*',
-		element: <Navigate replace to='/' />
 	}
 ])
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
 	<React.StrictMode>
-		<ToastContainer />
-		<RouterProvider router={router} />
+		<ThemeProvider>
+			<RouterProvider router={router} />
+			<Toaster />
+		</ThemeProvider>
 	</React.StrictMode>
 )
