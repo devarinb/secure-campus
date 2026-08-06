@@ -14,32 +14,44 @@
 		"client:install": "cd client && pnpm install",
 		"prestart": "pnpm run server:build && pnpm run client:build",
 		"postinstall": "prisma generate",
-		"seed": "tsx prisma/seed.ts"
+		"seed": "tsx prisma/seed.ts",
+		"test": "vitest run",
+		"test:watch": "vitest"
 	},
 	"keywords": [],
 	"author": "",
 	"license": "ISC",
 	"description": "",
+	"engines": { "node": ">=20" },
+	"packageManager": "pnpm@10.34.0",
 	"dependencies": {
 		"@prisma/client": "^6.16.0",
 		"argon2": "^0.44.0",
 		"cookie-parser": "^1.4.7",
+		"cors": "^2.8.6",
 		"cross-env": "^10.1.0",
 		"dotenv": "^17.2.4",
 		"express": "^5.2.1",
 		"express-async-handler": "^1.2.0",
+		"express-rate-limit": "^8.6.2",
+		"helmet": "^8.3.0",
 		"jsonwebtoken": "^9.0.3",
-		"nanoid": "^5.1.6"
+		"nanoid": "^5.1.6",
+		"zod": "^4.4.3"
 	},
 	"devDependencies": {
 		"@types/cookie-parser": "^1.4.10",
+		"@types/cors": "^2.8.19",
 		"@types/express": "^5.0.6",
 		"@types/jsonwebtoken": "^9.0.10",
 		"@types/node": "^25.2.3",
+		"@types/supertest": "^7.2.1",
 		"concurrently": "^9.2.1",
 		"mongodb": "^7.3.0",
 		"prisma": "^6.16.0",
+		"supertest": "^7.2.2",
 		"tsx": "^4.21.0",
-		"typescript": "^5.9.3"
+		"typescript": "^5.9.3",
+		"vitest": "^4.1.10"
 	}
 }

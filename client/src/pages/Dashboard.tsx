@@ -105,17 +105,28 @@ const Dashboard = () => {
 	const [loading, setLoading] = useState(true)
 	const [approvingId, setApprovingId] = useState<string | null>(null)
 
+	const unwrap = <T,>(data: unknown): T[] => {
+		if (Array.isArray(data)) return data as T[]
+		if (data && typeof data === 'object' && 'data' in data)
+			return (data as { data: T[] }).data ?? []
+		return []
+	}
+
 	useEffect(() => {
 		let active = true
 		Promise.all([
-			api<User[]>('/api/users'),
-			api<unknown[]>('/api/incident/open-incidents'),
-			api<unknown[]>('/api/visitor')
+			api<unknown>('/api/users?limit=100'),
+			api<unknown>('/api/incident/open-incidents'),
+			api<unknown>('/api/visitor?limit=1')
 		]).then(([u, i, v]) => {
 			if (!active) return
-			if (u.ok && Array.isArray(u.data)) setUsers(u.data)
-			if (i.ok && Array.isArray(i.data)) setIncidentCount(i.data.length)
-			if (v.ok && Array.isArray(v.data)) setVisitorCount(v.data.length)
+			if (u.ok) setUsers(unwrap<User>(u.data))
+			if (i.ok) setIncidentCount(unwrap<unknown>(i.data).length)
+			if (v.ok) {
+				const pag = v.data as { pagination?: { total: number } }
+				if (pag?.pagination?.total != null) setVisitorCount(pag.pagination.total)
+				else setVisitorCount(unwrap<unknown>(v.data).length)
+			}
 			setLoading(false)
 		})
 		return () => {

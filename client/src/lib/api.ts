@@ -21,6 +21,7 @@ export async function api<T = any>(
 	let res: Response
 	try {
 		res = await fetch(path, {
+			credentials: 'include',
 			headers:
 				init.body != null
 					? {

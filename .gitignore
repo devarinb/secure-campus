@@ -1,6 +1,7 @@
 # Folders
 node_modules/
 dist/
+client/dist/
 .pnpm-store/
 
 # Env variables
@@ -8,3 +9,8 @@ dist/
 .env.local
 .env.*.local
 !.env.example
+
+# Build
+*.tsbuildinfo
+.vite/
+coverage/

@@ -29,6 +29,9 @@ import Patrolling from './pages/Patrolling'
 import Visitor from './pages/Visitor'
 import VisitorCheckIn from './pages/VisitorCheckIn'
 import Profile from './pages/Profile'
+import Inbox from './pages/Inbox'
+import FoundItem from './pages/FoundItem'
+import IncidentBoard from './pages/IncidentBoard'
 
 // Registration pulls in the bundled country/state dataset, so load it on
 // demand to keep the login & app bundle lean.
@@ -88,6 +91,14 @@ const router = createBrowserRouter([
 						)
 					},
 					{
+						path: 'incidents',
+						element: (
+							<ProtectedRoute roles={['ADMIN']}>
+								<IncidentBoard />
+							</ProtectedRoute>
+						)
+					},
+					{
 						path: 'lost-item',
 						element: (
 							<ProtectedRoute>
@@ -96,10 +107,26 @@ const router = createBrowserRouter([
 						)
 					},
 					{
+						path: 'found-item',
+						element: (
+							<ProtectedRoute>
+								<FoundItem />
+							</ProtectedRoute>
+						)
+					},
+					{
 						path: 'alert',
 						element: (
 							<ProtectedRoute roles={['ADMIN']}>
 								<Alert />
+							</ProtectedRoute>
+						)
+					},
+					{
+						path: 'inbox',
+						element: (
+							<ProtectedRoute>
+								<Inbox />
 							</ProtectedRoute>
 						)
 					},

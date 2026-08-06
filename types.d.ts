@@ -1,9 +1,13 @@
-declare namespace Express {
-	export interface Request {
-		user?: any
-	}
+import type { User as PrismaUser } from '@prisma/client'
 
-	// export interface Response {
-	// 	user?: any
-	// }
+type SafeUser = Omit<PrismaUser, 'password'>
+
+declare global {
+	namespace Express {
+		interface Request {
+			user?: SafeUser
+		}
+	}
 }
+
+export {}

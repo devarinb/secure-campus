@@ -1,22 +1,40 @@
 import asyncHandler from 'express-async-handler'
 import prisma from '../lib/prisma'
 import BadRequestException from '../exceptions/BadRequestException'
+import { parsePagination, paginationMeta } from '../lib/utils/pagination'
 
-export const getUsers = asyncHandler(async (_req, res) => {
-	const users = await prisma.user.findMany({
-		orderBy: { createdAt: 'desc' },
-		select: {
-			id: true,
-			name: true,
-			email: true,
-			phoneNumber: true,
-			createdAt: true,
-			role: true,
-			approved: true
-		}
-	})
+export const getUsers = asyncHandler(async (req, res) => {
+	const { page, limit, skip, q } = parsePagination(req.query as Record<string, unknown>)
 
-	res.status(200).json(users)
+	const where = q
+		? {
+				OR: [
+					{ name: { contains: q } },
+					{ email: { contains: q } }
+				]
+			}
+		: {}
+
+	const [users, total] = await Promise.all([
+		prisma.user.findMany({
+			where,
+			orderBy: { createdAt: 'desc' },
+			skip,
+			take: limit,
+			select: {
+				id: true,
+				name: true,
+				email: true,
+				phoneNumber: true,
+				createdAt: true,
+				role: true,
+				approved: true
+			}
+		}),
+		prisma.user.count({ where })
+	])
+
+	res.status(200).json({ data: users, pagination: paginationMeta(total, page, limit) })
 })
 
 export const approveUser = asyncHandler(async (req, res) => {

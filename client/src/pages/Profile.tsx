@@ -42,6 +42,8 @@ type LostItem = {
 	description: string
 }
 
+type FoundItem = { id: string; description: string }
+
 type Me = {
 	id: string
 	name: string
@@ -57,6 +59,7 @@ type Me = {
 	role: Role
 	Incident: Incident[]
 	LostItem: LostItem[]
+	FoundItem?: FoundItem[]
 }
 
 const statusVariant: Record<IncidentStatus, BadgeProps['variant']> = {
@@ -279,6 +282,44 @@ const Profile = () => {
 											{item.name}
 										</TableCell>
 										<TableCell className="pr-6 text-muted-foreground">
+											{item.description}
+										</TableCell>
+									</TableRow>
+								))
+							)}
+						</TableBody>
+					</Table>
+				</CardContent>
+			</Card>
+
+			{/* Reported found items */}
+			<Card>
+				<CardHeader>
+					<CardTitle className="text-base">
+						Reported found items
+						<span className="ml-2 font-mono text-sm font-normal text-muted-foreground">
+							{user.FoundItem?.length ?? 0}
+						</span>
+					</CardTitle>
+				</CardHeader>
+				<CardContent className="px-0 sm:px-2">
+					<Table>
+						<TableHeader>
+							<TableRow>
+								<TableHead className="pl-6">Description</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
+							{!user.FoundItem || user.FoundItem.length === 0 ? (
+								<TableRow>
+									<TableCell className="py-10 text-center text-muted-foreground">
+										You haven't reported any found items.
+									</TableCell>
+								</TableRow>
+							) : (
+								user.FoundItem.map((item) => (
+									<TableRow key={item.id}>
+										<TableCell className="pl-6 pr-6 text-sm">
 											{item.description}
 										</TableCell>
 									</TableRow>

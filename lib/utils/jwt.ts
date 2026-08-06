@@ -1,10 +1,14 @@
 import jwt, { JwtPayload } from 'jsonwebtoken'
 import config from '../../config'
 
-const PRIVATE_KEY = atob(config.get('jwt.privateKey'))
-const PUBLIC_KEY = atob(config.get('jwt.publicKey'))
+const PRIVATE_KEY = Buffer.from(String(config.get('jwt.privateKey')), 'base64').toString('utf8')
+const PUBLIC_KEY = Buffer.from(String(config.get('jwt.publicKey')), 'base64').toString('utf8')
 
-export const signJwt = (payload: any) => {
+if (!PRIVATE_KEY || !PUBLIC_KEY) {
+	throw new Error('JWT keys are empty after base64 decoding. Check JWT_PRIVATE_KEY / JWT_PUBLIC_KEY.')
+}
+
+export const signJwt = (payload: Record<string, unknown>) => {
 	try {
 		const accessToken = jwt.sign(payload, PRIVATE_KEY, {
 			algorithm: 'RS256',
@@ -12,7 +16,7 @@ export const signJwt = (payload: any) => {
 		})
 
 		return accessToken
-	} catch (error) {
+	} catch {
 		throw new Error('unable to sign JWT')
 	}
 }
@@ -24,7 +28,7 @@ export const verifyJwt = (token: string) => {
 		})
 
 		return payload as JwtPayload
-	} catch (error) {
+	} catch {
 		throw new Error('JWT verification failed')
 	}
 }

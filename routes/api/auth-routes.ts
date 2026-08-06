@@ -1,5 +1,7 @@
 import express from 'express'
 import { attachUser, protect } from '../../middlewares/auth'
+import { validate } from '../../middlewares/validate'
+import { registerSchema, loginSchema } from '../../lib/validation/schemas'
 import {
 	registerUser,
 	login,
@@ -9,9 +11,9 @@ import {
 
 const authRouter = express.Router()
 
-authRouter.post('/register', attachUser, registerUser)
+authRouter.post('/register', attachUser, validate(registerSchema), registerUser)
 
-authRouter.post('/login', login)
+authRouter.post('/login', validate(loginSchema), login)
 
 authRouter.post('/logout', logout)
 

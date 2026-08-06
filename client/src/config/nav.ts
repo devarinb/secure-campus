@@ -7,6 +7,8 @@ import {
 	User,
 	IdentificationCard,
 	UserPlus,
+	MagnifyingGlass,
+	ClipboardText,
 	type Icon
 } from '@phosphor-icons/react'
 import type { Role } from '@/context/auth'
@@ -52,6 +54,12 @@ export const navSections: NavSection[] = [
 				label: 'Lost & Found',
 				description: 'Report a missing item',
 				icon: Package
+			},
+			{
+				to: '/found-item',
+				label: 'Found Items',
+				description: 'Report or browse found items',
+				icon: MagnifyingGlass
 			}
 		]
 	},
@@ -63,6 +71,19 @@ export const navSections: NavSection[] = [
 				label: 'Broadcast Alert',
 				description: 'Notify a group on campus',
 				icon: BellRinging,
+				roles: ['ADMIN']
+			},
+			{
+				to: '/inbox',
+				label: 'Alert Inbox',
+				description: 'Alerts for your role',
+				icon: ClipboardText
+			},
+			{
+				to: '/incidents',
+				label: 'Incidents Board',
+				description: 'Manage all incidents',
+				icon: Warning,
 				roles: ['ADMIN']
 			},
 			{

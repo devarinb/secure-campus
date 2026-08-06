@@ -10,7 +10,7 @@
 		"outDir": "./dist",
 		"noEmit": false,
 		"noEmitOnError": false,
-		"noImplicitAny": false
+		"noImplicitAny": true
 	},
-	"exclude": ["client"]
+	"exclude": ["client", "dist", "node_modules"]
 }

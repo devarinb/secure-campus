@@ -16,6 +16,14 @@ const Incident = () => {
 
 	const submit = async (e: FormEvent<HTMLFormElement>) => {
 		e.preventDefault()
+		if (incidentName.trim().length < 3) {
+			toast.error('Title must be at least 3 characters.')
+			return
+		}
+		if (description.trim().length < 10) {
+			toast.error('Description must be at least 10 characters.')
+			return
+		}
 		setSubmitting(true)
 		const { ok, status } = await api('/api/incident/report', {
 			method: 'POST',

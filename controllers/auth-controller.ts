@@ -138,7 +138,7 @@ export const logout = asyncHandler(async (req, res) => {
 export const userDetails = asyncHandler(async (req, res) => {
 	const user = await prisma.user.findUnique({
 		where: {
-			id: req.user.id
+			id: req.user!.id
 		},
 		include: {
 			alerts: true,
